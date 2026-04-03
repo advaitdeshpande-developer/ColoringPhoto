@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chroma Cast - AI Image Colorizer</title>
+    <!-- Use Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #8A2BE2;
+            --secondary: #4A00E0;
+            --bg-grad-1: #0f2027;
+            --bg-grad-2: #203a43;
+            --bg-grad-3: #2c5364;
+            --text-main: #f0f0f0;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --card-border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--bg-grad-1), var(--bg-grad-2), var(--bg-grad-3));
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            padding: 3rem;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(to right, #00f2fe, #4facfe, #00f2fe);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: textShine 3s linear infinite;
+        }
+
+        @keyframes textShine {
+            to { background-position: 200% center; }
+        }
+
+        p.subtitle {
+            font-size: 1.1rem;
+            color: #ccc;
+            margin-bottom: 2rem;
+            font-weight: 300;
+        }
+
+        /* Upload Section */
+        .upload-section {
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            border-radius: 16px;
+            padding: 3rem 1rem;
+            margin-bottom: 2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .upload-section:hover, .upload-section.dragover {
+            border-color: #4facfe;
+            background: rgba(79, 172, 254, 0.05);
+        }
+
+        .upload-section input[type="file"] {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .upload-text {
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            color: #ddd;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #4ef5ff, #0a84ff);
+            border: none;
+            color: #fff;
+            padding: 12px 32px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: inline-block;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(10, 132, 255, 0.4);
+        }
+        
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary:disabled {
+            background: #555;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Results Section */
+        .results-container {
+            display: none;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-top: 2rem;
+            text-align: center;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.5s ease;
+        }
+
+        .results-container.visible {
+            display: grid;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        @media(max-width: 768px) {
+            .results-container.visible { grid-template-columns: 1fr; }
+        }
+
+        .image-box {
+            position: relative;
+            background: rgba(0,0,0,0.2);
+            border-radius: 16px;
+            padding: 1rem;
+            border: 1px solid var(--card-border);
+        }
+
+        .image-box img {
+            max-width: 100%;
+            border-radius: 8px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+            display: block;
+            margin: 0 auto;
+        }
+
+        .image-box h3 {
+            margin-bottom: 1rem;
+            font-size: 1.2rem;
+            font-weight: 400;
+            letter-spacing: 1px;
+        }
+
+        .btn-download {
+            margin-top: 1rem;
+            background: linear-gradient(135deg, #11998e, #38ef7d);
+            border: none;
+            color: #fff;
+            padding: 8px 24px;
+            font-size: 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-download:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 15px rgba(56, 239, 125, 0.4);
+        }
+
+        /* Loading Spinner */
+        .loader {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            margin-top: 2rem;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(255,255,255,0.1);
+            border-top-color: #00f2fe;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 1rem;
+        }
+
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        /* Error Message */
+        .error-message {
+            color: #ff4e4e;
+            background: rgba(255, 78, 78, 0.1);
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 1rem;
+            display: none;
+            border: 1px solid rgba(255, 78, 78, 0.3);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Chroma Cast</h1>
+        <p class="subtitle">Breathe life into grayscale memories with AI-powered colorization.</p>
+
+        <div class="upload-section" id="drop-area">
+            <div class="upload-text">Drag & Drop a black & white image here</div>
+            <p style="color: #aaa; margin-bottom: 15px;">or click to browse</p>
+            <input type="file" id="file-input" accept="image/*">
+            <button class="btn-primary" id="btn-select">Select File</button>
+        </div>
+        
+        <button class="btn-primary" id="btn-colorize" disabled style="width:100%; font-size:1.2rem; padding: 16px;">
+            ✨ Colorize Image ✨
+        </button>
+
+        <div class="error-message" id="error-box"></div>
+
+        <div class="loader" id="loader">
+            <div class="spinner"></div>
+            <p>Our AI is painting your image... this might take a moment.</p>
+        </div>
+
+        <div class="results-container" id="results">
+            <div class="image-box">
+                <h3>Original Image</h3>
+                <img id="img-original" src="" alt="Original B&W">
+            </div>
+            <div class="image-box">
+                <h3>Colorized Output</h3>
+                <img id="img-output" src="" alt="Colorized Output">
+                <a id="btn-download" class="btn-download" download="colorized_image.jpg">Download Image</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('file-input');
+        const dropArea = document.getElementById('drop-area');
+        const btnColorize = document.getElementById('btn-colorize');
+        const loader = document.getElementById('loader');
+        const results = document.getElementById('results');
+        const imgOriginal = document.getElementById('img-original');
+        const imgOutput = document.getElementById('img-output');
+        const btnDownload = document.getElementById('btn-download');
+        const errorBox = document.getElementById('error-box');
+
+        let currentFile = null;
+
+        // Handle Drag and Drop
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) { e.preventDefault(); e.stopPropagation(); }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropArea.addEventListener(eventName, () => dropArea.classList.add('dragover'), false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, () => dropArea.classList.remove('dragover'), false);
+        });
+
+        dropArea.addEventListener('drop', (e) => {
+            let dt = e.dataTransfer;
+            let files = dt.files;
+            handleFiles(files);
+        });
+
+        fileInput.addEventListener('change', function() {
+            handleFiles(this.files);
+        });
+
+        function handleFiles(files) {
+            if (files.length === 0) return;
+            const file = files[0];
+            if (!file.type.startsWith('image/')) {
+                showError("Please upload a valid image file.");
+                return;
+            }
+            hideError();
+            currentFile = file;
+            
+            // Preview the selected image
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                imgOriginal.src = e.target.result;
+                // Reset states
+                results.classList.remove('visible');
+                imgOutput.src = '';
+                btnColorize.disabled = false;
+                btnColorize.innerText = `✨ Colorize: ${file.name} ✨`;
+            }
+            reader.readAsDataURL(file);
+        }
+
+        function showError(msg) {
+            errorBox.innerText = msg;
+            errorBox.style.display = 'block';
+        }
+
+        function hideError() {
+            errorBox.style.display = 'none';
+        }
+
+        btnColorize.addEventListener('click', async () => {
+            if (!currentFile) return;
+
+            hideError();
+            btnColorize.disabled = true;
+            loader.style.display = 'flex';
+            results.classList.remove('visible');
+
+            const formData = new FormData();
+            formData.append('image', currentFile);
+
+            try {
+                // Adjust fetch logic based on deployment if needed
+                const response = await fetch('/colorize', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const errData = await response.json();
+                    throw new Error(errData.error || `Server error: ${response.status}`);
+                }
+
+                const data = await response.json();
+                
+                // Display the new image
+                imgOutput.src = data.output_image;
+                btnDownload.href = data.output_image;
+
+                loader.style.display = 'none';
+                
+                // Slight delay for smooth UI transition
+                setTimeout(() => {
+                    results.classList.add('visible');
+                    btnColorize.disabled = false;
+                    btnColorize.innerText = "✨ Colorize Another Image ✨";
+                }, 100);
+
+            } catch (err) {
+                console.error(err);
+                loader.style.display = 'none';
+                showError("Failed to colorize image: " + err.message);
+                btnColorize.disabled = false;
+                btnColorize.innerText = "Try Again";
+            }
+        });
+    </script>
+</body>
+</html>
